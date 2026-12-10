@@ -64,7 +64,6 @@ export default function Page() {
   const [cidade, setCidade] = useState("");
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
-  const [demo, setDemo] = useState(false);
   const [results, setResults] = useState<Lead[]>([]);
   const [filtroSite, setFiltroSite] = useState<"oportunidades" | "sem_site" | "com_site" | "todos">("oportunidades");
   const [soCelular, setSoCelular] = useState(false);
@@ -80,7 +79,6 @@ export default function Page() {
       });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "Erro na busca");
-      setDemo(data.demo);
       setResults(data.leads);
     } catch (err) {
       setErro((err as Error).message);
@@ -277,7 +275,6 @@ export default function Page() {
           </form>
 
           {erro && <div className="error">{erro}</div>}
-          {demo && <div className="notice">Modo demonstração — dados fictícios. Configure <code>GOOGLE_PLACES_API_KEY</code> para buscar negócios reais.</div>}
 
           {results.length > 0 && (
             <>

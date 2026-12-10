@@ -17,7 +17,7 @@ npm install
 cp .env.example .env.local   # coloque a chave do Google
 npm run dev                  # http://localhost:3000
 ```
-Sem a chave, o app roda em **modo demonstração** com dados fictícios.
+Sem a chave, a busca mostra um aviso pedindo para configurar a `GOOGLE_PLACES_API_KEY` (o app só trabalha com dados reais do Google Maps).
 
 ## Chave do Google (Places API New)
 1. Acesse console.cloud.google.com → crie um projeto "avex-leads".

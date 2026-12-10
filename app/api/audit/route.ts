@@ -19,19 +19,7 @@ export async function POST(req: Request) {
   if (!url || typeof url !== "string") return NextResponse.json({ error: "Informe a URL." }, { status: 400 });
   if (bloqueado(url)) return NextResponse.json({ error: "Endereço não permitido." }, { status: 400 });
 
-  if (/exemplo\d*\.com\.br/.test(url)) return NextResponse.json({ auditoria: demoAudit(url) });
   const auditoria = await auditarSite(url, { pagespeedKey: process.env.GOOGLE_PLACES_API_KEY });
   return NextResponse.json({ auditoria });
 }
 
-function demoAudit(url: string) {
-  return {
-    url, nota: 26, pagespeed: 34, tempoMs: 5200, verificadoEm: new Date().toISOString(),
-    problemas: [
-      { id: "https", gravidade: "critico", titulo: "Sem HTTPS", msg: "o navegador mostra o aviso de \"Não seguro\" no site" },
-      { id: "mobile", gravidade: "critico", titulo: "Não adaptado ao celular (sem viewport)", msg: "o site não se adapta ao celular, que é por onde a maioria dos clientes acessa" },
-      { id: "whats", gravidade: "medio", titulo: "Sem botão de WhatsApp", msg: "não tem um botão de WhatsApp pro cliente chamar direto do site" },
-      { id: "ano", gravidade: "baixo", titulo: "Rodapé desatualizado (© 2019)", msg: "o rodapé ainda está com © 2019, passando impressão de site abandonado" },
-    ],
-  };
-}

@@ -57,29 +57,6 @@ function toLead(p: Place, segmento: string, cidade: string): Lead {
   return base;
 }
 
-function demoLeads(segmento: string, cidade: string): Lead[] {
-  const nomes = ["Bella", "Central", "Prime", "Vila", "Espaço", "Studio", "Casa", "Top", "Nova", "Real", "Dona", "Mestre"];
-  const sites: (string | undefined)[] = [undefined, undefined, "https://instagram.com/exemplo", undefined, "https://exemplo.com.br", undefined, "https://linktr.ee/exemplo", undefined, undefined, "https://exemplo2.com.br", undefined, undefined];
-  return nomes.map((n, i) =>
-    toLead(
-      {
-        id: `demo-${i}-${segmento}-${cidade}`,
-        displayName: { text: `${n} ${segmento}` },
-        formattedAddress: `Rua Exemplo, ${100 + i * 37} - Centro, ${cidade}`,
-        nationalPhoneNumber: i % 4 === 3 ? `(11) 4${(i % 9) + 1}12-34${i % 10}0` : `(11) 9${(i % 9) + 1}876-54${i % 10}${i % 10}`,
-        internationalPhoneNumber: i % 4 === 3 ? `+55 11 4${(i % 9) + 1}12-34${i % 10}0` : `+55 11 9${(i % 9) + 1}876-54${i % 10}${i % 10}`,
-        websiteUri: sites[i],
-        rating: [4.8, 4.6, 4.9, 3.9, 4.7, 4.5, 4.2, 5, 4.4, 4.1, 4.9, 4.3][i],
-        userRatingCount: [212, 87, 34, 9, 150, 61, 18, 4, 129, 40, 301, 22][i],
-        businessStatus: "OPERATIONAL",
-        primaryTypeDisplayName: { text: segmento },
-      },
-      segmento,
-      cidade,
-    ),
-  );
-}
-
 export async function POST(req: Request) {
   const { segmento = "", cidade = "", paginas = 3 } = await req.json().catch(() => ({}));
   if (!segmento.trim() || !cidade.trim()) {
@@ -88,7 +65,10 @@ export async function POST(req: Request) {
 
   const key = process.env.GOOGLE_PLACES_API_KEY;
   if (!key) {
-    return NextResponse.json({ demo: true, leads: demoLeads(segmento.trim(), cidade.trim()) });
+    return NextResponse.json(
+      { error: "Falta configurar a chave do Google (GOOGLE_PLACES_API_KEY) na Vercel. Sem ela o app não consegue buscar no Google Maps." },
+      { status: 500 },
+    );
   }
 
   const leads: Lead[] = [];
@@ -128,5 +108,5 @@ export async function POST(req: Request) {
     if (!pageToken) break;
   }
 
-  return NextResponse.json({ demo: false, leads });
+  return NextResponse.json({ leads });
 }
