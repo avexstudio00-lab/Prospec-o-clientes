@@ -73,6 +73,7 @@ export async function POST(req: Request) {
 
   const leads: Lead[] = [];
   let pageToken: string | undefined;
+  let requisicoes = 0;
   const maxPages = Math.min(Math.max(Number(paginas) || 1, 1), 3); // Google devolve até 60 (3 × 20)
 
   for (let i = 0; i < maxPages; i++) {
@@ -94,11 +95,12 @@ export async function POST(req: Request) {
       body: JSON.stringify(body),
       cache: "no-store",
     });
+    requisicoes++;
     const data = await r.json();
     if (!r.ok) {
       const msg = data?.error?.message ?? `Erro ${r.status} do Google`;
       if (leads.length) break; // devolve o que já veio
-      return NextResponse.json({ error: msg }, { status: 502 });
+      return NextResponse.json({ error: msg, requisicoes }, { status: 502 });
     }
     for (const p of (data.places ?? []) as Place[]) {
       if (p.businessStatus && p.businessStatus !== "OPERATIONAL") continue;
@@ -108,5 +110,5 @@ export async function POST(req: Request) {
     if (!pageToken) break;
   }
 
-  return NextResponse.json({ leads });
+  return NextResponse.json({ leads, requisicoes });
 }

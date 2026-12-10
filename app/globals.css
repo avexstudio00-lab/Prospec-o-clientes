@@ -99,3 +99,8 @@ ul.falhas li.critico::before { background: var(--hot); }
 ul.falhas li.medio::before { background: var(--warm); }
 ul.falhas li.baixo::before { background: var(--muted); }
 ul.falhas li.ok::before { background: #3fd27f; }
+
+.uso { font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; }
+.uso b { color: var(--text); }
+.uso.warm { border-color: var(--warm); color: var(--warm); }
+.uso.hot { border-color: var(--hot); color: var(--hot); }
