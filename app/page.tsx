@@ -69,7 +69,10 @@ export default function Page() {
   const [soCelular, setSoCelular] = useState(false);
 
   // contador de uso do Google (cota grátis: 1.000 requisições/mês; cada busca usa até 3)
-  const COTA = 1000;
+  const [cota, setCota] = useState<{ provedor: string; total: number }>({ provedor: "SerpApi", total: 250 });
+  const COTA = cota.total;
+  const [paginas, setPaginas] = useState(1);
+  useEffect(() => { const c = load("avex.cota", null as null | { provedor: string; total: number }); if (c) setCota(c); setPaginas(load("avex.paginas", 1)); }, []);
   const mesAtual = () => new Date().toISOString().slice(0, 7);
   const [uso, setUso] = useState<{ mes: string; req: number; buscas: number }>({ mes: "", req: 0, buscas: 0 });
   useEffect(() => {
@@ -88,7 +91,7 @@ export default function Page() {
   async function buscar(e?: React.FormEvent) {
     e?.preventDefault();
     if (uso.mes === mesAtual() && uso.req >= COTA) {
-      setErro("A cota grátis do Google deste mês acabou (1.000 requisições). As buscas voltam no dia 1º do próximo mês.");
+      setErro(`A cota grátis deste mês acabou (${COTA} buscas no ${cota.provedor}). As buscas voltam no próximo ciclo.`);
       return;
     }
     setErro(""); setLoading(true);
@@ -96,10 +99,11 @@ export default function Page() {
       const r = await fetch("/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ segmento, cidade }),
+        body: JSON.stringify({ segmento, cidade, paginas }),
       });
       const data = await r.json();
       if (data.requisicoes) registrarUso(data.requisicoes);
+      if (data.provedor && data.cota) { const c = { provedor: data.provedor, total: data.cota }; setCota(c); save("avex.cota", c); }
       if (!r.ok) throw new Error(data.error || "Erro na busca");
       setResults(data.leads);
     } catch (err) {
@@ -265,8 +269,8 @@ export default function Page() {
     <div className="wrap">
       <header>
         <div className="brand"><span className="logo">A</span> Avex Leads</div>
-        <div className={`uso ${uso.req >= 900 ? "hot" : uso.req >= 700 ? "warm" : ""}`} title="Cada busca usa até 3 requisições (20 resultados cada). Contagem deste navegador.">
-          Google este mês: <b>{uso.req}</b> / {COTA} grátis · {uso.buscas} buscas · restam ~{Math.max(0, Math.floor((COTA - uso.req) / 3))}
+        <div className={`uso ${uso.req >= 900 ? "hot" : uso.req >= 700 ? "warm" : ""}`} title="Cada 20 resultados gastam 1 da cota. Contagem deste navegador.">
+          {cota.provedor} este mês: <b>{uso.req}</b> / {COTA} grátis · restam {Math.max(0, COTA - uso.req)}
         </div>
         <nav>
           <button className={tab === "prospeccao" ? "on" : ""} onClick={() => setTab("prospeccao")}>Prospecção</button>
@@ -295,6 +299,14 @@ export default function Page() {
             <div>
               <label>Cidade / bairro</label>
               <input value={cidade} onChange={(e) => setCidade(e.target.value)} placeholder="ex: Granja Viana, Cotia" required />
+            </div>
+            <div>
+              <label>Resultados</label>
+              <select value={paginas} onChange={(e) => { const v = Number(e.target.value); setPaginas(v); save("avex.paginas", v); }}>
+                <option value={1}>20 (gasta 1)</option>
+                <option value={2}>40 (gasta 2)</option>
+                <option value={3}>60 (gasta 3)</option>
+              </select>
             </div>
             <button className="primary" disabled={loading}>{loading ? "Buscando…" : "Buscar leads"}</button>
           </form>

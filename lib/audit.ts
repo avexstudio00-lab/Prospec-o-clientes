@@ -31,11 +31,11 @@ async function fetchPage(url: string, timeoutMs = 12000): Promise<FetchResult> {
   }
 }
 
-async function pageSpeed(url: string, key: string): Promise<number | null> {
+async function pageSpeed(url: string, key?: string): Promise<number | null> {
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), 45000);
-    const api = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile&category=performance&key=${key}`;
+    const api = `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile&category=performance${key ? `&key=${key}` : ""}`;
     const r = await fetch(api, { signal: ctrl.signal, cache: "no-store" });
     clearTimeout(t);
     if (!r.ok) return null;
@@ -54,7 +54,7 @@ export async function auditarSite(rawUrl: string, opts: { pagespeedKey?: string 
   if (!/^https?:\/\//i.test(url)) url = "https://" + url;
   const problemas: Problema[] = [];
 
-  const psPromise = opts.pagespeedKey ? pageSpeed(url, opts.pagespeedKey) : Promise.resolve(null);
+  const psPromise = pageSpeed(url, opts.pagespeedKey); // PageSpeed é grátis; a chave só aumenta o limite
 
   let res = await fetchPage(url);
   // HTTPS falhou mas HTTP abre → certificado com problema

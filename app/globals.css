@@ -30,7 +30,7 @@ button.wa { background: var(--wa); border-color: var(--wa); }
 button.ghost { background: transparent; }
 textarea { width: 100%; resize: vertical; }
 label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-.search { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; background: var(--panel); border: 1px solid var(--line); padding: 16px; border-radius: 12px; }
+.search { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 12px; align-items: end; background: var(--panel); border: 1px solid var(--line); padding: 16px; border-radius: 12px; }
 .search input { width: 100%; }
 .toolbar { display: flex; gap: 10px; align-items: center; margin: 16px 0 10px; flex-wrap: wrap; }
 .toolbar > button:last-child { margin-left: auto; }

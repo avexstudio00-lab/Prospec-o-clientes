@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   if (!url || typeof url !== "string") return NextResponse.json({ error: "Informe a URL." }, { status: 400 });
   if (bloqueado(url)) return NextResponse.json({ error: "Endereço não permitido." }, { status: 400 });
 
-  const auditoria = await auditarSite(url, { pagespeedKey: process.env.GOOGLE_PLACES_API_KEY });
+  const auditoria = await auditarSite(url, { pagespeedKey: process.env.PAGESPEED_API_KEY || process.env.GOOGLE_PLACES_API_KEY });
   return NextResponse.json({ auditoria });
 }
 

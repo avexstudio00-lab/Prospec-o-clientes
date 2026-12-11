@@ -19,19 +19,25 @@ npm run dev                  # http://localhost:3000
 ```
 Sem a chave, a busca mostra um aviso pedindo para configurar a `GOOGLE_PLACES_API_KEY` (o app só trabalha com dados reais do Google Maps).
 
-## Chave do Google (Places API New)
-1. Acesse console.cloud.google.com → crie um projeto "avex-leads".
-2. Ative a **Places API (New)** e cadastre um cartão no faturamento (o Google dá uma cota gratuita mensal).
-3. Ative também a **PageSpeed Insights API** (gratuita) — a inspeção usa a mesma chave para pegar a nota de velocidade no celular.
-4. Em Credenciais → Criar chave de API → restrinja a chave à **Places API (New)** e à **PageSpeed Insights API**.
-5. Em Orçamentos e alertas, crie um alerta de orçamento baixo (ex: US$ 10) para não ter surpresa.
+## Chave de busca
 
-Cada busca faz até 3 chamadas (1 por página de 20). O campo "site" é cobrado na faixa Enterprise do Text Search — confira os valores em developers.google.com/maps/billing-and-pricing.
+### Opção 1 — SerpApi (recomendada: grátis, sem cartão)
+1. Crie uma conta em serpapi.com (plano Free: 250 buscas por mês, sem cartão).
+2. No painel, copie a **Private API Key**.
+3. Na Vercel, crie a variável `SERPAPI_KEY` com essa chave.
+
+Cada 20 resultados gastam 1 busca. Quando as 250 acabam, a SerpApi para de responder até o mês seguinte. Não existe cobrança automática.
+
+### Opção 2 — Google Places API (New)
+Exige faturamento ativo no Google Cloud (cartão aprovado ou pré-pagamento). Variável: `GOOGLE_PLACES_API_KEY`. Se as duas estiverem configuradas, o app usa a SerpApi.
+
+### PageSpeed (opcional)
+A inspeção de sites usa o PageSpeed do Google, que é gratuito e funciona até sem chave (com limite menor). Para mais folga, coloque uma chave do Google Cloud em `PAGESPEED_API_KEY`. O PageSpeed não precisa de faturamento.
 
 ## Deploy na Vercel
 1. Suba esta pasta para um repo no GitHub da Avex.
 2. Na Vercel: New Project → importe o repo.
-3. Em Environment Variables: `GOOGLE_PLACES_API_KEY` e **`APP_PASSWORD`** (obrigatório na prática — sem senha, qualquer pessoa com o link gasta sua cota do Google).
+3. Em Environment Variables: `SERPAPI_KEY` (ou `GOOGLE_PLACES_API_KEY`) e **`APP_PASSWORD`** (obrigatório na prática — sem senha, qualquer pessoa com o link gasta sua cota do Google).
 4. Ao abrir, o navegador pede usuário/senha: usuário pode ser qualquer coisa, senha é a `APP_PASSWORD`.
 
 ## Boas práticas de abordagem (pra não ser bloqueado no WhatsApp)
