@@ -17,6 +17,7 @@ export type Lead = {
   categoria: string;
   score: number;
   auditoria?: Auditoria | null;
+  redireciona?: string; // destino final quando o "site" redireciona para rede social
 };
 
 export type Problema = {

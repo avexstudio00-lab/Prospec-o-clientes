@@ -17,6 +17,22 @@ const SOCIAL = [
   "goo.gl",
   "g.page",
   "business.site", // sites antigos do Google Meu Negócio (descontinuados)
+  "instagr.am",
+  "threads.net",
+  "youtube.com",
+  "wa.link",
+  "bit.ly",
+  "tinyurl.com",
+  "cutt.ly",
+  "encurtador",
+  "lnk.bio",
+  "linkr.bio",
+  "taplink",
+  "msha.ke",
+  "solo.to",
+  "campsite.bio",
+  "allmylinks",
+  "carrd.co",
 ];
 
 export function classifySite(url: string | null | undefined): SiteStatus {

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Auditoria, Lead, SavedLead, Status, Template } from "@/lib/types";
 import { STATUSES } from "@/lib/types";
 import { DEFAULT_TEMPLATES, fillTemplate, suggestTemplate } from "@/lib/templates";
-import { scoreLead } from "@/lib/scoring";
+import { classifySite, scoreLead } from "@/lib/scoring";
 
 type Tab = "prospeccao" | "leads" | "mensagens";
 
@@ -30,7 +30,7 @@ const addDays = (n: number) => new Date(Date.now() + n * 864e5).toISOString().sl
 
 function siteBadge(l: Lead) {
   if (l.siteStatus === "sem_site") return <span className="badge hot">Sem site</span>;
-  if (l.siteStatus === "so_rede_social") return <span className="badge warm" title={l.site ?? ""}>Só rede social</span>;
+  if (l.siteStatus === "so_rede_social") return <span className="badge warm" title={l.redireciona ? `${l.site} → ${l.redireciona}` : l.site ?? ""}>Só rede social{l.redireciona ? " (redireciona)" : ""}</span>;
   return <a className="badge cold" href={l.site!} target="_blank" rel="noreferrer">Tem site ↗</a>;
 }
 function scoreBadge(s: number) {
@@ -144,7 +144,14 @@ export default function Page() {
   const [auditando, setAuditando] = useState<Set<string>>(new Set());
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   function aplicarAuditoria(id: string, auditoria: Auditoria) {
-    const up = <T extends Lead>(l: T): T => (l.id === id ? { ...l, auditoria, score: scoreLead({ ...l, auditoria }) } : l);
+    const up = <T extends Lead>(l: T): T => {
+      if (l.id !== id) return l;
+      // o link do Google pode ser encurtado ou redirecionar para o Instagram: vale o destino final
+      const destino = classifySite(auditoria.url);
+      const siteStatus = destino === "so_rede_social" ? "so_rede_social" : l.siteStatus;
+      const novo = { ...l, auditoria: siteStatus === "so_rede_social" ? null : auditoria, siteStatus, redireciona: destino === "so_rede_social" ? auditoria.url : undefined };
+      return { ...novo, score: scoreLead(novo) };
+    };
     setResults((r) => r.map(up));
     setSaved((s) => s.map(up));
   }
