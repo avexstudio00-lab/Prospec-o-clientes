@@ -51,6 +51,7 @@ export type SavedLead = Lead & {
   notas: string;
   salvoEm: string; // ISO
   contatadoEm: string | null;
+  respondeuEm?: string | null;
   followUpEm: string | null; // data YYYY-MM-DD
   mensagensEnviadas: number;
 };

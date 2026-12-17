@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { classifySite, parsePhone, scoreLead } from "@/lib/scoring";
 import type { Lead } from "@/lib/types";
+import { chaveBusca, dbAtivo, gravarBusca, lerBusca } from "@/lib/db";
 
 export const runtime = "nodejs";
 
@@ -128,11 +129,29 @@ async function buscarSerpApi(key: string, segmento: string, cidade: string, maxP
 }
 
 export async function POST(req: Request) {
-  const { segmento = "", cidade = "", paginas = 1 } = await req.json().catch(() => ({}));
+  const { segmento = "", cidade = "", paginas = 1, atualizar = false } = await req.json().catch(() => ({}));
   if (!segmento.trim() || !cidade.trim()) {
     return NextResponse.json({ error: "Informe segmento e cidade." }, { status: 400 });
   }
   const maxPages = Math.min(Math.max(Number(paginas) || 1, 1), 3); // até 60 resultados (3 × 20)
+
+  // memória das buscas: a mesma busca não gasta cota de novo (a não ser que peça para atualizar)
+  const chave = chaveBusca(segmento, cidade, maxPages);
+  if (dbAtivo() && !atualizar) {
+    const salva = await lerBusca(chave).catch(() => null);
+    if (salva) return NextResponse.json({ leads: salva.leads, requisicoes: 0, cache: true, buscadoEm: salva.criado_em, provedor: salva.provedor });
+  }
+  const resp = await buscar(segmento, cidade, maxPages);
+  if (dbAtivo() && resp.status === 200) {
+    const corpo = await resp.clone().json();
+    if (corpo.leads?.length) {
+      await gravarBusca({ chave, segmento: segmento.trim(), cidade: cidade.trim(), paginas: maxPages, provedor: corpo.provedor ?? "", leads: corpo.leads }).catch(() => null);
+    }
+  }
+  return resp;
+}
+
+async function buscar(segmento: string, cidade: string, maxPages: number): Promise<NextResponse> {
 
   // 1º opção: SerpApi (grátis, sem cartão)
   const serpKey = process.env.SERPAPI_KEY;

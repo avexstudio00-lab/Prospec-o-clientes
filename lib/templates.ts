@@ -101,11 +101,11 @@ function saudacao(d = new Date()) {
 }
 
 function fmtNota(n: number | null) {
-  return n === null ? "" : n.toFixed(1).replace(".", ",");
+  return n == null ? "" : n.toFixed(1).replace(".", ",");
 }
 
 export function fillTemplate(texto: string, lead: Lead, meuNome: string) {
-  const temElogio = lead.nota !== null && lead.nota >= 4 && lead.avaliacoes >= 5;
+  const temElogio = lead.nota != null && lead.nota >= 4 && lead.avaliacoes >= 5;
   const vars: Record<string, string> = {
     saudacao: saudacao(),
     nome: lead.nome,

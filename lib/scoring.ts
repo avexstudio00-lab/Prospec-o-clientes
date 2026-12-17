@@ -64,8 +64,8 @@ export function scoreLead(l: Pick<Lead, "siteStatus" | "avaliacoes" | "nota" | "
   else if (l.auditoria) s += Math.round((100 - l.auditoria.nota) * 0.45);
   // movimento: até 30 pts (log das avaliações; 100+ avaliações ≈ máximo)
   s += Math.min(30, Math.round(Math.log10(1 + l.avaliacoes) * 15));
-  if (l.nota !== null && l.nota >= 4.3) s += 10;
-  else if (l.nota !== null && l.nota >= 4) s += 5;
+  if (l.nota != null && l.nota >= 4.3) s += 10;
+  else if (l.nota != null && l.nota >= 4) s += 5;
   if (l.celular) s += 15;
   return Math.min(100, s);
 }

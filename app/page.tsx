@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Auditoria, Lead, SavedLead, Status, Template } from "@/lib/types";
 import { STATUSES } from "@/lib/types";
 import { DEFAULT_TEMPLATES, fillTemplate, suggestTemplate } from "@/lib/templates";
@@ -47,17 +47,100 @@ export default function Page() {
   const [templates, setTemplates] = useState<Template[]>(DEFAULT_TEMPLATES);
   const [meuNome, setMeuNome] = useState("");
 
+  // banco (Supabase): quando configurado, os leads ficam na nuvem; senão, só neste navegador
+  const [banco, setBanco] = useState<"carregando" | "nuvem" | "local" | "erro">("carregando");
+  const espelho = useRef<Map<string, string>>(new Map()); // o que o servidor já tem (id → JSON)
+  const pendente = useRef(false);
+
+  function comTemplatesNovos(tpls: Template[]) {
+    return [...tpls, ...DEFAULT_TEMPLATES.filter((d) => !tpls.some((t) => t.id === d.id))];
+  }
+
+  async function puxarDoServidor(primeira = false) {
+    if (pendente.current) return;
+    const r = await fetch("/api/leads").catch(() => null);
+    if (!r || r.status === 501) { if (primeira) setBanco("local"); return false; }
+    if (!r.ok) { setBanco("erro"); return false; }
+    const { leads } = (await r.json()) as { leads: SavedLead[] };
+    if (primeira) {
+      // 1ª vez com banco: sobe o que estava salvo só neste navegador
+      const locais = load<SavedLead[]>("avex.saved", []);
+      const novos = locais.filter((l) => !leads.some((x) => x.id === l.id));
+      if (novos.length) {
+        await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leads: novos }) });
+        leads.push(...novos);
+      }
+    }
+    espelho.current = new Map(leads.map((l) => [l.id, JSON.stringify(l)]));
+    setSaved(leads);
+    setBanco("nuvem");
+    return true;
+  }
+
   useEffect(() => {
-    setSaved(load("avex.saved", []));
-    const tpls = load<Template[]>("avex.templates", DEFAULT_TEMPLATES);
-    // inclui modelos novos que foram adicionados depois
-    setTemplates([...tpls, ...DEFAULT_TEMPLATES.filter((d) => !tpls.some((t) => t.id === d.id))]);
-    setMeuNome(load("avex.meuNome", "Matheus"));
-    setReady(true);
+    (async () => {
+      const tpls = load<Template[]>("avex.templates", DEFAULT_TEMPLATES);
+      setTemplates(comTemplatesNovos(tpls));
+      setMeuNome(load("avex.meuNome", "Matheus"));
+      const temBanco = await puxarDoServidor(true);
+      if (temBanco) {
+        const a = await fetch("/api/ajustes").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (a?.ajustes?.templates) setTemplates(comTemplatesNovos(a.ajustes.templates));
+        if (a?.ajustes?.meuNome) setMeuNome(a.ajustes.meuNome);
+      } else {
+        setSaved(load("avex.saved", []));
+      }
+      setReady(true);
+    })();
+    // atualiza quando você volta para a aba (ex.: a extensão marcou respostas)
+    const foco = () => { if (document.visibilityState === "visible") puxarDoServidor(); };
+    document.addEventListener("visibilitychange", foco);
+    const t = setInterval(() => { if (document.visibilityState === "visible") puxarDoServidor(); }, 60000);
+    return () => { document.removeEventListener("visibilitychange", foco); clearInterval(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { if (ready) save("avex.saved", saved); }, [saved, ready]);
-  useEffect(() => { if (ready) save("avex.templates", templates); }, [templates, ready]);
-  useEffect(() => { if (ready) save("avex.meuNome", meuNome); }, [meuNome, ready]);
+
+  // salva as mudanças: no navegador sempre; no banco, só o que mudou
+  useEffect(() => {
+    if (!ready) return;
+    save("avex.saved", saved);
+    if (banco !== "nuvem") return;
+    const mudados = saved.filter((l) => espelho.current.get(l.id) !== JSON.stringify(l));
+    const removidos = [...espelho.current.keys()].filter((id) => !saved.some((l) => l.id === id));
+    if (!mudados.length && !removidos.length) return;
+    pendente.current = true;
+    const t = setTimeout(async () => {
+      try {
+        if (mudados.length) {
+          const r = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leads: mudados }) });
+          if (r.ok) mudados.forEach((l) => espelho.current.set(l.id, JSON.stringify(l)));
+          else setBanco("erro");
+        }
+        for (const id of removidos) {
+          const r = await fetch(`/api/leads?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+          if (r.ok) espelho.current.delete(id);
+        }
+      } finally {
+        pendente.current = false;
+      }
+    }, 700);
+    return () => { clearTimeout(t); pendente.current = false; };
+  }, [saved, ready, banco]);
+
+  useEffect(() => {
+    if (!ready) return;
+    save("avex.templates", templates);
+    if (banco !== "nuvem") return;
+    const t = setTimeout(() => fetch("/api/ajustes", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chave: "templates", valor: templates }) }), 1000);
+    return () => clearTimeout(t);
+  }, [templates, ready, banco]);
+  useEffect(() => {
+    if (!ready) return;
+    save("avex.meuNome", meuNome);
+    if (banco !== "nuvem") return;
+    const t = setTimeout(() => fetch("/api/ajustes", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chave: "meuNome", valor: meuNome }) }), 1000);
+    return () => clearTimeout(t);
+  }, [meuNome, ready, banco]);
 
   // busca
   const [segmento, setSegmento] = useState("");
@@ -65,6 +148,7 @@ export default function Page() {
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
   const [results, setResults] = useState<Lead[]>([]);
+  const [daMemoria, setDaMemoria] = useState<string | null>(null); // data da busca salva
   const [filtroSite, setFiltroSite] = useState<"oportunidades" | "sem_site" | "com_site" | "todos">("oportunidades");
   const [soCelular, setSoCelular] = useState(false);
 
@@ -88,7 +172,7 @@ export default function Page() {
     });
   }
 
-  async function buscar(e?: React.FormEvent) {
+  async function buscar(e?: React.FormEvent, atualizar = false) {
     e?.preventDefault();
     if (uso.mes === mesAtual() && uso.req >= COTA) {
       setErro(`A cota grátis deste mês acabou (${COTA} buscas no ${cota.provedor}). As buscas voltam no próximo ciclo.`);
@@ -99,13 +183,16 @@ export default function Page() {
       const r = await fetch("/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ segmento, cidade, paginas }),
+        body: JSON.stringify({ segmento, cidade, paginas, atualizar }),
       });
       const data = await r.json();
       if (data.requisicoes) registrarUso(data.requisicoes);
       if (data.provedor && data.cota) { const c = { provedor: data.provedor, total: data.cota }; setCota(c); save("avex.cota", c); }
       if (!r.ok) throw new Error(data.error || "Erro na busca");
-      setResults(data.leads);
+      // se o lead já está salvo, mostra a versão salva (com inspeção e status)
+      const salvos = new Map(saved.map((l) => [l.id, l] as const));
+      setResults((data.leads as Lead[]).map((l) => salvos.get(l.id) ?? l));
+      setDaMemoria(data.cache ? data.buscadoEm : null);
     } catch (err) {
       setErro((err as Error).message);
     } finally {
@@ -275,7 +362,11 @@ export default function Page() {
   return (
     <div className="wrap">
       <header>
-        <div className="brand"><span className="logo">A</span> Avex Leads</div>
+        <div className="brand"><span className="logo">A</span> Avex Leads
+          <span className={`sync ${banco}`} title={banco === "nuvem" ? "Leads salvos no Supabase" : banco === "local" ? "Leads salvos só neste navegador" : banco === "erro" ? "Erro ao falar com o banco" : ""}>
+            {banco === "nuvem" ? "● nuvem" : banco === "local" ? "● só neste navegador" : banco === "erro" ? "● erro no banco" : ""}
+          </span>
+        </div>
         <div className={`uso ${uso.req >= 900 ? "hot" : uso.req >= 700 ? "warm" : ""}`} title="Cada 20 resultados gastam 1 da cota. Contagem deste navegador.">
           {cota.provedor} este mês: <b>{uso.req}</b> / {COTA} grátis · restam {Math.max(0, COTA - uso.req)}
         </div>
@@ -319,6 +410,12 @@ export default function Page() {
           </form>
 
           {erro && <div className="error">{erro}</div>}
+          {daMemoria && results.length > 0 && (
+            <div className="notice">
+              Resultado salvo da busca de {new Date(daMemoria).toLocaleDateString("pt-BR")} — não gastou cota.{" "}
+              <button className="mini" onClick={() => buscar(undefined, true)} disabled={loading}>Buscar de novo (gasta {paginas})</button>
+            </div>
+          )}
 
           {results.length > 0 && (
             <>
@@ -350,7 +447,7 @@ export default function Page() {
                         <div className="name">{l.nome}</div>
                         <div className="muted">{l.endereco}</div>
                       </td>
-                      <td>{l.nota !== null ? <>⭐ {l.nota.toFixed(1)} <span className="muted">({l.avaliacoes})</span></> : <span className="muted">—</span>}</td>
+                      <td>{l.nota != null ? <>⭐ {l.nota.toFixed(1)} <span className="muted">({l.avaliacoes})</span></> : <span className="muted">—</span>}</td>
                       <td>
                         {l.telefone || <span className="muted">—</span>}
                         {l.telefone && !l.celular && <div className="muted small">fixo</div>}

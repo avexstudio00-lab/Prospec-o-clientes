@@ -7,6 +7,8 @@ import { NextResponse, type NextRequest } from "next/server";
 export function middleware(req: NextRequest) {
   const pass = process.env.APP_PASSWORD;
   if (!pass) return NextResponse.next();
+  // a extensão do WhatsApp usa token próprio (checado na rota)
+  if (req.nextUrl.pathname.startsWith("/api/whatsapp")) return NextResponse.next();
 
   const auth = req.headers.get("authorization");
   if (auth?.startsWith("Basic ")) {
