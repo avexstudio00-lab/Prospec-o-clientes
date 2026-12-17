@@ -17,7 +17,8 @@ async function rest(path: string, init: RequestInit & { prefer?: string } = {}) 
     cache: "no-store",
     headers: {
       apikey: key,
-      Authorization: `Bearer ${key}`,
+      // chave antiga (JWT "eyJ…") vai também no Authorization; a nova (sb_secret_…) só no apikey
+      ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
       "Content-Type": "application/json",
       ...(init.prefer ? { Prefer: init.prefer } : {}),
       ...(init.headers ?? {}),
