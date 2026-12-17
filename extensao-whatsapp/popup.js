@@ -34,7 +34,7 @@ $("gerar").onclick = async () => {
 $("salvar").onclick = async () => {
   let appUrl = $("appUrl").value.trim().replace(/\/$/, "");
   if (appUrl && !/^https?:\/\//.test(appUrl)) appUrl = "https://" + appUrl;
-  const token = $("token").value.trim();
+  const token = $("token").value.replace(/\s+/g, "");
   // domínio próprio (fora de vercel.app) precisa de permissão extra
   if (appUrl && !/\.vercel\.app$/.test(new URL(appUrl).hostname)) {
     const ok = await chrome.permissions.request({ origins: [new URL(appUrl).origin + "/*"] });
