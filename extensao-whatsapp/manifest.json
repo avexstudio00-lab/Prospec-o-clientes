@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Avex Leads — WhatsApp",
+  "version": "1.0.0",
+  "description": "Marca no Avex Leads quais leads responderam no WhatsApp Web. Só lê a lista de conversas; não envia mensagens.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://web.whatsapp.com/*", "https://*.vercel.app/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://web.whatsapp.com/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ],
+  "action": { "default_popup": "popup.html", "default_title": "Avex Leads" },
+  "icons": { "128": "icon128.png" }
+}

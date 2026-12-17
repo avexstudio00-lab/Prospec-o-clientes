@@ -45,3 +45,23 @@ A inspeção de sites usa o PageSpeed do Google, que é gratuito e funciona até
 - Uma mensagem por vez, sem link na primeira. Se a pessoa pedir pra não mandar mais, marque **Perdido** e não insista.
 - Horário bom: terça a quinta, 9h–11h e 14h–17h. Evite horário de pico do negócio (ex: barbearia no sábado).
 - Use o modelo **"Prévia pronta"** nos leads com score 85+: montar a prévia antes (no Vercel da Avex) é o que mais gera resposta.
+
+## Banco (Supabase) — projeto "Prospectador"
+1. No Supabase, abra o **SQL Editor** e rode o arquivo `supabase/schema.sql` inteiro.
+2. Em **Project Settings → API**, copie a **Project URL** e a chave **service_role** (secreta).
+3. Na Vercel, crie `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` e faça o Redeploy.
+
+Com isso, leads, status, follow-ups, modelos de mensagem e as buscas feitas ficam na nuvem (PC e celular).
+Na primeira abertura, os leads que estavam salvos só no navegador sobem sozinhos para o banco.
+O selo ao lado do nome "Avex Leads" mostra **● nuvem** quando está tudo certo.
+
+## Extensão do WhatsApp Web (marca quem respondeu)
+Pasta `extensao-whatsapp/`.
+1. Chrome → `chrome://extensions` → ative **Modo do desenvolvedor** → **Carregar sem compactação** → escolha a pasta `extensao-whatsapp`.
+2. Clique no ícone da extensão → **Gerar token** (já copia) → na Vercel crie `WHATSAPP_EXT_TOKEN` com ele → Redeploy.
+3. Na extensão, coloque o endereço do app e clique em **Salvar e testar**.
+4. Deixe o WhatsApp Web aberto (dá para instalar como app: ⋮ → Transmitir, salvar e compartilhar → Instalar página como app).
+
+A cada 15 s ela confere a lista de conversas. Lead "Contatado" cuja última mensagem veio do cliente (ou tem mensagem não lida) vira **Respondeu** e sai do follow-up.
+Ela só lê a lista de conversas e envia ao app apenas a chave do número (DDD + 8 dígitos) — nunca o texto das mensagens. Não envia nada pelo WhatsApp.
+Limite: contatos salvos com nome não são reconhecidos (deixe o número do lead sem salvar).

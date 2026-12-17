@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 320px; margin: 0; padding: 14px; font: 13px system-ui, sans-serif; background: #0d0f14; color: #e8eaf0; }
+  h1 { font-size: 15px; margin: 0 0 10px; display: flex; gap: 8px; align-items: center; }
+  .logo { width: 22px; height: 22px; border-radius: 6px; background: #7c5cff; display: grid; place-items: center; font-size: 12px; }
+  label { display: block; font-size: 11px; color: #8a92a6; margin: 10px 0 4px; }
+  input { width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 7px; border: 1px solid #252b38; background: #151922; color: #e8eaf0; }
+  .row { display: flex; gap: 6px; margin-top: 10px; }
+  button { flex: 1; padding: 7px; border-radius: 7px; border: 1px solid #252b38; background: #151922; color: #e8eaf0; cursor: pointer; }
+  button.primary { background: #7c5cff; border-color: #7c5cff; font-weight: 600; }
+  .box { margin-top: 12px; padding: 10px; border-radius: 8px; background: #151922; border: 1px solid #252b38; }
+  .muted { color: #8a92a6; font-size: 11px; }
+  .erro { color: #ff5c5c; }
+  ul { margin: 6px 0 0; padding-left: 16px; }
+</style>
+</head>
+<body>
+  <h1><span class="logo">A</span> Avex Leads — WhatsApp</h1>
+  <label for="appUrl">Endereço do app</label>
+  <input id="appUrl" placeholder="https://prospec-o-clientes.vercel.app">
+  <label for="token">Token da extensão (o mesmo do WHATSAPP_EXT_TOKEN na Vercel)</label>
+  <input id="token" type="password" placeholder="cole o token">
+  <div class="row">
+    <button id="gerar" title="Gera um token novo e copia">Gerar token</button>
+    <button id="salvar" class="primary">Salvar e testar</button>
+  </div>
+  <div class="box" id="status"><span class="muted">Ainda não testado.</span></div>
+  <div class="box"><b>Marcados como "Respondeu"</b><ul id="historico"><li class="muted">nenhum ainda</li></ul></div>
+  <p class="muted">Deixe o WhatsApp Web aberto no Chrome. A extensão confere as conversas a cada 15 s. Leads salvos como contato com nome não são reconhecidos: deixe o número sem salvar.</p>
+  <script src="popup.js"></script>
+</body>
+</html>
